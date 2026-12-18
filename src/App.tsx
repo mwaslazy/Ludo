@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Crown, RotateCcw, WifiOff } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Crown, Maximize2, RotateCcw, Volume2, VolumeX, WifiOff } from 'lucide-react';
 import { audioCacheStore, type SoundClipMeta } from './audio/cacheStore';
-import { naturalLudoAudio } from './audio/naturalLudoAudio';
+import { naturalLudoAudio, resumeSharedAudioContext } from './audio/naturalLudoAudio';
 import {
   incrementUsageCount,
   loadSoundboardConfig,
@@ -21,7 +21,6 @@ import {
   applyMove,
   chooseBotMove,
   createInitialGameState,
-  createPresetSeats,
   type GameState,
   type HouseRules,
   rollDiceValue,
@@ -29,6 +28,7 @@ import {
   type SeatColor,
   type SeatConfig,
 } from './game/engine';
+import { useFullscreen } from './hooks/useFullscreen';
 import { useOnlineStatus } from './hooks/usePWAInstall';
 
 function sleep(ms: number) {
@@ -37,6 +37,14 @@ function sleep(ms: number) {
 
 export default function App() {
   const isOnline = useOnlineStatus();
+  const { isFullscreen, fullscreenError, clearFullscreenError, enterFullscreen } =
+    useFullscreen();
+
+  useEffect(() => {
+    if (!fullscreenError) return;
+    const t = setTimeout(clearFullscreenError, 4000);
+    return () => clearTimeout(t);
+  }, [fullscreenError, clearFullscreenError]);
 
   const [gameState, setGameState] = useState<GameState>(() =>
     createInitialGameState()
@@ -83,8 +91,13 @@ export default function App() {
       }
     })();
     naturalLudoAudio.setVolume(soundConfig.masterVolume);
+    const unlock = () => resumeSharedAudioContext();
+    window.addEventListener('pointerdown', unlock, { once: true, passive: true });
+    window.addEventListener('keydown', unlock, { once: true, passive: true });
     return () => {
       mounted = false;
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
     };
   }, [refreshClips, soundConfig.masterVolume]);
 
@@ -256,14 +269,12 @@ export default function App() {
     setShowMatchSetup(false);
   };
 
-  const handleSelectQuickMode = (mode: '3p1b' | '4p') => {
-    handleStartMatch(createPresetSeats(mode), gameState.rules);
-  };
-
   const handleToggleMute = () => {
     const nextVol = soundConfig.masterVolume > 0.01 ? 0 : 0.85;
     handleUpdateSoundConfig({ ...soundConfig, masterVolume: nextVol });
   };
+
+  const isMuted = soundConfig.masterVolume <= 0.01;
 
   const humanCount = gameState.seatOrder.filter(
     (s) => gameState.seats[s].controller === 'human'
@@ -271,26 +282,6 @@ export default function App() {
   const botCount = gameState.seatOrder.filter(
     (s) => gameState.seats[s].controller === 'bot'
   ).length;
-
-  const currentMode: '3p1b' | '4p' | 'custom' = useMemo(() => {
-    if (
-      gameState.seats.green.controller === 'human' &&
-      gameState.seats.yellow.controller === 'human' &&
-      gameState.seats.blue.controller === 'human' &&
-      gameState.seats.red.controller === 'bot'
-    ) {
-      return '3p1b';
-    }
-    if (
-      gameState.seats.green.controller === 'human' &&
-      gameState.seats.yellow.controller === 'human' &&
-      gameState.seats.blue.controller === 'human' &&
-      gameState.seats.red.controller === 'human'
-    ) {
-      return '4p';
-    }
-    return 'custom';
-  }, [gameState.seats]);
 
   return (
     <div className="min-h-[100dvh] w-full ludo-king-bg text-white flex flex-col">
@@ -302,6 +293,32 @@ export default function App() {
           <WifiOff className="w-4 h-4" aria-hidden="true" />
           Offline Mode — Local sound cache active
         </div>
+      )}
+
+      {fullscreenError && (
+        <div
+          role="status"
+          className="fixed top-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-xl bg-[#0B2E73] border border-amber-400/70 px-3.5 py-2 text-xs font-semibold text-amber-100 shadow-xl"
+        >
+          <span>{fullscreenError}</span>
+        </div>
+      )}
+
+      {!isFullscreen && (
+        <button
+          type="button"
+          onClick={() => void enterFullscreen()}
+          data-testid="side-fullscreen-btn"
+          aria-label="Enter Full Screen"
+          className="hidden sm:flex fixed right-0 top-1/2 -translate-y-1/2 z-40 rounded-l-xl p-[2px] pr-0 bg-gradient-to-b from-[#FDE047] via-[#EAB308] to-[#92400E] shadow-[0_6px_18px_rgba(2,10,36,0.6)] hover:brightness-110 active:scale-95 transition-transform cursor-pointer"
+        >
+          <span className="rounded-l-[10px] bg-gradient-to-b from-[#1A54C4] to-[#0B2B73] px-2 py-3 flex flex-col items-center gap-2">
+            <Maximize2 className="w-4 h-4 text-amber-300" aria-hidden="true" />
+            <span className="text-[11px] font-extrabold tracking-wide text-white [writing-mode:vertical-rl] rotate-180 whitespace-nowrap">
+              Full Screen
+            </span>
+          </span>
+        </button>
       )}
 
       {/* Main Responsive Arena */}
@@ -352,8 +369,8 @@ export default function App() {
 
         {/* Center Ludo King Arena: Top Houses Dice Docks -> 15x15 Board -> Bottom Houses Dice Docks -> Bottom Action Bar */}
         <div className="w-full lg:col-start-1 lg:row-start-1 flex flex-col items-center gap-1 sm:gap-2">
-          {/* Top-Left (Yellow) & Top-Right (Blue) Dice Docks directly above their houses */}
-          <div className="w-full max-w-[min(99vw,440px)] sm:max-w-[min(94vw,520px)] lg:max-w-[540px] grid grid-cols-2 gap-1.5 sm:gap-2">
+          {/* Top-Left (Yellow) & Top-Right (Blue) Dice Docks matching exact 6fr house widths */}
+          <div className="w-full max-w-[min(99vw,440px)] sm:max-w-[min(94vw,520px)] lg:max-w-[540px] px-[3px] sm:px-1.5 grid grid-cols-[6fr_3fr_6fr] items-stretch">
             <PlayerDiceDock
               seat="yellow"
               gameState={gameState}
@@ -362,6 +379,34 @@ export default function App() {
               align="left"
               onRollDice={() => void executeRoll()}
             />
+            <div className="flex items-center justify-center px-1">
+              <button
+                type="button"
+                onClick={handleToggleMute}
+                data-testid="top-mute-btn"
+                aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
+                aria-pressed={isMuted}
+                className={`w-[44px] h-[44px] sm:w-[50px] sm:h-[50px] rounded-xl p-[2px] shadow-[0_4px_12px_rgba(0,0,0,0.45)] transition-transform active:scale-95 hover:brightness-110 cursor-pointer ${
+                  isMuted
+                    ? 'bg-gradient-to-b from-[#FCA5A5] via-[#DC2626] to-[#7F1D1D]'
+                    : 'bg-gradient-to-b from-[#FEF08A] via-[#EAB308] to-[#92400E]'
+                }`}
+              >
+                <span
+                  className={`w-full h-full rounded-[10px] flex items-center justify-center ${
+                    isMuted
+                      ? 'bg-gradient-to-b from-[#991B1B] to-[#450A0A]'
+                      : 'bg-gradient-to-b from-[#1E59C9] to-[#0B2E73]'
+                  }`}
+                >
+                  {isMuted ? (
+                    <VolumeX className="w-5 h-5 sm:w-6 sm:h-6 text-red-100" aria-hidden="true" />
+                  ) : (
+                    <Volume2 className="w-5 h-5 sm:w-6 sm:h-6 text-amber-300" aria-hidden="true" />
+                  )}
+                </span>
+              </button>
+            </div>
             <PlayerDiceDock
               seat="blue"
               gameState={gameState}
@@ -380,8 +425,8 @@ export default function App() {
             onSelectToken={(tokenId) => void executeTokenMove(tokenId)}
           />
 
-          {/* Bottom-Left (Green) & Bottom-Right (Red) Dice Docks directly below their houses */}
-          <div className="w-full max-w-[min(99vw,440px)] sm:max-w-[min(94vw,520px)] lg:max-w-[540px] grid grid-cols-2 gap-1.5 sm:gap-2">
+          {/* Bottom-Left (Green) & Bottom-Right (Red) Dice Docks matching exact 6fr house widths */}
+          <div className="w-full max-w-[min(99vw,440px)] sm:max-w-[min(94vw,520px)] lg:max-w-[540px] px-[3px] sm:px-1.5 grid grid-cols-[6fr_3fr_6fr] items-stretch">
             <PlayerDiceDock
               seat="green"
               gameState={gameState}
@@ -390,6 +435,7 @@ export default function App() {
               align="left"
               onRollDice={() => void executeRoll()}
             />
+            <div aria-hidden="true" />
             <PlayerDiceDock
               seat="red"
               gameState={gameState}
@@ -400,14 +446,12 @@ export default function App() {
             />
           </div>
 
-          {/* Mode Selector (3P+1B vs 4s) & Controls */}
+          {/* Controls */}
           <div className="w-full max-w-[min(99vw,440px)] sm:max-w-[min(94vw,520px)] lg:max-w-[540px]">
             <BottomControlBar
               gameState={gameState}
-              currentMode={currentMode}
-              isMuted={soundConfig.masterVolume <= 0.01}
-              onSelectQuickMode={handleSelectQuickMode}
-              onToggleMute={handleToggleMute}
+              isFullscreen={isFullscreen}
+              onEnterFullscreen={() => void enterFullscreen()}
               onOpenSoundManager={() => setShowSoundManager(true)}
               onOpenMatchSetup={() => setShowMatchSetup(true)}
             />

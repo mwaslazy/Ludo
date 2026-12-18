@@ -10,6 +10,7 @@ import {
   validateAndNormalizeConfig,
 } from './soundboardEngine';
 import type { SoundClipMeta } from './cacheStore';
+import { type StarterWavPreset, synthesizeWavBlob } from './naturalLudoAudio';
 
 test('shuffle-bag randomizer returns null on empty pool and single item on size 1', () => {
   const bag = new ShuffleBagRandomizer();
@@ -111,4 +112,39 @@ test('buildTwelveSoundPads switches cleanly between most_used, newest, and rando
   assert.equal(randA.length, 12);
   assert.equal(randB.length, 12);
   assert.notDeepEqual(randA, randB);
+});
+
+test('synthesizeWavBlob generates valid 44.1kHz PCM WAV blobs with non-zero audio for all 12 starter presets', async () => {
+  const presets: StarterWavPreset[] = [
+    'boom',
+    'bonk',
+    'bruh',
+    'airhorn',
+    'tada',
+    'oof',
+    'yeet',
+    'rimshot',
+    'victory',
+    'alert',
+    'chime',
+    'chuckle',
+  ];
+
+  for (const preset of presets) {
+    const blob = synthesizeWavBlob(preset);
+    assert.equal(blob.type, 'audio/wav');
+    const ab = await blob.arrayBuffer();
+    const view = new DataView(ab);
+    assert.equal(String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3)), 'RIFF');
+    assert.equal(String.fromCharCode(view.getUint8(8), view.getUint8(9), view.getUint8(10), view.getUint8(11)), 'WAVE');
+    assert.equal(view.getUint32(24, true), 44100);
+    assert.equal(view.getUint16(34, true), 16);
+
+    let peak = 0;
+    for (let offset = 44; offset + 1 < ab.byteLength; offset += 2) {
+      const sample = Math.abs(view.getInt16(offset, true));
+      if (sample > peak) peak = sample;
+    }
+    assert.ok(peak > 3000, `Expected audible peak for preset ${preset}, got ${peak}`);
+  }
 });

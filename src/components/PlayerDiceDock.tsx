@@ -36,12 +36,12 @@ const DiceFacePips: React.FC<{ value: number }> = ({ value }) => {
   const isRedPip = value === 1 || value === 6;
 
   return (
-    <div className="w-full h-full grid grid-cols-3 grid-rows-3 p-[4px] gap-[1px] place-items-center">
+    <div className="w-full h-full grid grid-cols-3 grid-rows-3 p-[3px] sm:p-[4px] gap-[1px] place-items-center">
       {Array.from({ length: 9 }).map((_, idx) => (
         <span
           key={idx}
           className={`rounded-full ${
-            value === 1 ? 'w-2 h-2' : 'w-[5px] h-[5px]'
+            value === 1 ? 'w-1.5 h-1.5 sm:w-2 sm:h-2' : 'w-[4px] h-[4px] sm:w-[5px] sm:h-[5px]'
           } ${
             pips.includes(idx)
               ? isRedPip
@@ -79,7 +79,7 @@ export const PlayerDiceDock: React.FC<PlayerDiceDockProps> = ({
   const winRank = gameState.winners.indexOf(seat);
   const homeCount = gameState.tokens[seat].filter((t) => t.progress === 56).length;
   const shownDie = gameState.diceValue ?? 6;
-  const cubeSizeHalf = '16px';
+  const cubeSizeHalf = 'var(--cube-half)';
 
   /* Ludo King socket: ONLY shows the 3D dice for the player whose turn is active; hidden for all others */
   const diceSocket = (
@@ -95,7 +95,7 @@ export const PlayerDiceDock: React.FC<PlayerDiceDockProps> = ({
           ? `${seatConfig.name} active dice (${shownDie})`
           : `${seatConfig.name} waiting tray`
       }
-      className={`relative w-[46px] h-[46px] sm:w-[50px] sm:h-[50px] p-[2px] rounded-lg shrink-0 transition-transform ${
+      className={`relative w-[38px] h-[38px] sm:w-[46px] sm:h-[46px] p-[2px] rounded-lg shrink-0 transition-transform ${
         canRoll
           ? 'bg-gradient-to-b from-[#FEF08A] to-[#D97706] shadow-[0_0_14px_rgba(250,204,21,0.75)] hover:scale-105 active:scale-95 cursor-pointer'
           : isActive
@@ -114,21 +114,21 @@ export const PlayerDiceDock: React.FC<PlayerDiceDockProps> = ({
           <>
             {/* Dynamic shadow beneath bouncing 3D die */}
             <span
-              className={`absolute bottom-1 w-7 h-2 rounded-full bg-black/40 blur-[2px] pointer-events-none ${
+              className={`absolute bottom-1 w-6 sm:w-7 h-1.5 sm:h-2 rounded-full bg-black/40 blur-[2px] pointer-events-none ${
                 isRolling ? 'animate-dice-shadow-bounce' : ''
               }`}
               aria-hidden="true"
             />
 
             {/* Real 6-faced 3D Ivory Dice Cube */}
-            <div className="dice-scene w-[32px] h-[32px] flex items-center justify-center">
+            <div className="dice-scene w-[26px] h-[26px] sm:w-[32px] sm:h-[32px] [--cube-half:13px] sm:[--cube-half:16px] flex items-center justify-center">
               <div
                 data-testid={`active-dice-cube-${seat}`}
                 style={{
                   transform: isRolling ? undefined : FACE_ROTATIONS[shownDie] || FACE_ROTATIONS[6],
                   transition: isRolling ? undefined : 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
                 }}
-                className={`dice-cube relative w-[32px] h-[32px] ${
+                className={`dice-cube relative w-[26px] h-[26px] sm:w-[32px] sm:h-[32px] ${
                   isRolling ? 'animate-dice-roll-3d' : ''
                 }`}
               >
@@ -185,11 +185,11 @@ export const PlayerDiceDock: React.FC<PlayerDiceDockProps> = ({
   /* Royal-blue wing with Ludo King teardrop avatar + name + 4 home dots */
   const avatarWing = (
     <div
-      className={`flex items-center gap-1.5 min-w-0 flex-1 ${
+      className={`flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 ${
         align === 'right' ? 'flex-row-reverse text-right' : 'flex-row text-left'
       }`}
     >
-      <div className="w-6 h-7 sm:w-7 sm:h-8 shrink-0 flex items-center justify-center">
+      <div className="w-5 h-6 sm:w-6 sm:h-7 shrink-0 flex items-center justify-center">
         <TeardropPawn color={meta.hex} darkColor={meta.darkHex} />
       </div>
 
@@ -198,16 +198,16 @@ export const PlayerDiceDock: React.FC<PlayerDiceDockProps> = ({
           align === 'right' ? 'items-end' : 'items-start'
         }`}
       >
-        <div className="flex items-center gap-1 max-w-full">
-          <span className="text-[11px] sm:text-xs font-extrabold text-white ludo-text-outline truncate">
+        <div className="flex items-center gap-0.5 max-w-full">
+          <span className="text-[10px] sm:text-xs font-extrabold text-white ludo-text-outline truncate">
             {isOff ? 'Off' : seatConfig.name}
           </span>
           {seatConfig.controller === 'bot' && !isOff && (
-            <Bot className="w-3 h-3 text-amber-300 shrink-0" aria-hidden="true" />
+            <Bot className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-300 shrink-0" aria-hidden="true" />
           )}
         </div>
 
-        <div className="mt-0.5 flex items-center gap-1.5">
+        <div className="mt-0.5 flex items-center gap-1">
           <div className="flex items-center gap-0.5" aria-label={`${homeCount} of 4 home`}>
             {[0, 1, 2, 3].map((pip) => (
               <span
@@ -216,17 +216,17 @@ export const PlayerDiceDock: React.FC<PlayerDiceDockProps> = ({
                   backgroundColor: pip < homeCount ? meta.hex : 'rgba(255,255,255,0.2)',
                   borderColor: pip < homeCount ? '#FFFFFF' : 'rgba(255,255,255,0.35)',
                 }}
-                className="w-2 h-2 rounded-full border"
+                className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full border"
               />
             ))}
           </div>
 
           {winRank >= 0 ? (
-            <span className="text-[10px] font-black text-amber-300 leading-none">
+            <span className="text-[9px] sm:text-[10px] font-black text-amber-300 leading-none">
               #{winRank + 1}
             </span>
           ) : isActive ? (
-            <span className="text-[10px] font-black text-amber-300 leading-none">
+            <span className="text-[9px] sm:text-[10px] font-black text-amber-300 leading-none">
               {isRolling
                 ? 'Rolling...'
                 : gameState.phase === 'WAIT_MOVE'
@@ -244,7 +244,7 @@ export const PlayerDiceDock: React.FC<PlayerDiceDockProps> = ({
   return (
     <div
       data-testid={`player-dock-${seat}`}
-      className={`rounded-xl p-[2px] transition-all min-w-0 ${
+      className={`h-full rounded-xl p-[2px] transition-all min-w-0 ${
         isOff
           ? 'bg-slate-600/40 opacity-35'
           : isActive
@@ -253,7 +253,7 @@ export const PlayerDiceDock: React.FC<PlayerDiceDockProps> = ({
       }`}
     >
       <div
-        className={`rounded-[10px] px-1.5 py-1 flex items-center gap-1.5 ${
+        className={`h-full rounded-[10px] px-1 sm:px-1.5 py-1 flex items-center gap-1 sm:gap-1.5 ${
           isActive
             ? 'bg-gradient-to-b from-[#1D5FD4] to-[#0E368A]'
             : 'bg-gradient-to-b from-[#1447A6] to-[#0A296D]'
@@ -261,13 +261,13 @@ export const PlayerDiceDock: React.FC<PlayerDiceDockProps> = ({
       >
         {align === 'left' ? (
           <>
-            {avatarWing}
             {diceSocket}
+            {avatarWing}
           </>
         ) : (
           <>
-            {diceSocket}
             {avatarWing}
+            {diceSocket}
           </>
         )}
       </div>

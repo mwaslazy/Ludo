@@ -11,6 +11,7 @@ import {
   getOuterTrackIndex,
   getTokenCoord,
   OUTER_TRACK_COORDS,
+  rollDiceValue,
   SAFE_TRACK_INDICES,
 } from './engine';
 
@@ -128,4 +129,23 @@ test('2P/3P presets and oneTokenOut mode configure active seats and starting tok
 
   const threePlayer = createInitialGameState(createPresetSeats('3p'));
   assert.deepEqual(threePlayer.seatOrder, ['green', 'yellow', 'blue']);
+});
+
+test('rollDiceValue produces unbiased uniform distribution across faces 1 to 6', () => {
+  assert.equal(rollDiceValue(() => 0), 1);
+  assert.equal(rollDiceValue(() => 0.999999), 6);
+
+  const counts = [0, 0, 0, 0, 0, 0];
+  const totalRolls = 12000;
+  for (let i = 0; i < totalRolls; i++) {
+    const face = rollDiceValue();
+    assert.ok(Number.isInteger(face) && face >= 1 && face <= 6);
+    counts[face - 1]++;
+  }
+  for (const count of counts) {
+    assert.ok(
+      count >= 1750 && count <= 2250,
+      `Expected natural uniform ~2000 count per face, got ${count}`
+    );
+  }
 });

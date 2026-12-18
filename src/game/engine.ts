@@ -440,8 +440,21 @@ export function getNextActiveSeat(state: GameState, currentSeat: SeatColor): Sea
   return currentSeat;
 }
 
-export function rollDiceValue(rng: () => number = Math.random): number {
-  return Math.floor(rng() * 6) + 1;
+const CRYPTO_UINT32_MAX_UNBIASED = 0x1_0000_0000 - (0x1_0000_0000 % 6);
+const CRYPTO_ROLL_BUF = new Uint32Array(1);
+
+export function rollDiceValue(rng?: () => number): number {
+  if (!rng && typeof globalThis.crypto?.getRandomValues === 'function') {
+    while (true) {
+      globalThis.crypto.getRandomValues(CRYPTO_ROLL_BUF);
+      const sample = CRYPTO_ROLL_BUF[0];
+      if (sample < CRYPTO_UINT32_MAX_UNBIASED) {
+        return (sample % 6) + 1;
+      }
+    }
+  }
+  const value = (rng ?? Math.random)();
+  return Math.min(6, Math.max(1, Math.floor(value * 6) + 1));
 }
 
 export function applyDiceRoll(state: GameState, diceValue: number): GameState {

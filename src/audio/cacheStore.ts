@@ -189,6 +189,9 @@ class WebAudioStorageAdapter implements AudioStorageAdapter {
   }
 }
 
+const BUILTIN_AUDIO_VERSION = '2';
+const BUILTIN_VERSION_KEY = 'ludo_builtin_audio_version';
+
 export class AudioCacheStore {
   private adapter: AudioStorageAdapter;
   private objectUrlCache = new Map<string, string>();
@@ -205,8 +208,14 @@ export class AudioCacheStore {
 
   async ensureStarterClips(): Promise<SoundClipMeta[]> {
     const existing = await this.adapter.listClipMeta();
-    const existingIds = new Set(existing.map((c) => c.id));
-    if (this.seeded && existing.length >= 12) {
+    const existingById = new Map(existing.map((c) => [c.id, c]));
+    const currentVersion =
+      typeof localStorage !== 'undefined'
+        ? localStorage.getItem(BUILTIN_VERSION_KEY)
+        : BUILTIN_AUDIO_VERSION;
+    const needsBuiltinUpgrade = currentVersion !== BUILTIN_AUDIO_VERSION;
+
+    if (this.seeded && !needsBuiltinUpgrade && existing.length >= 12) {
       return existing;
     }
     this.seeded = true;
@@ -242,10 +251,16 @@ export class AudioCacheStore {
       { id: 'builtin-chuckle', title: 'Haha Laugh', preset: 'chuckle' },
     ];
 
-    const created: SoundClipMeta[] = [...existing];
+    const starterIds = new Set(starters.map((s) => s.id));
+    const result: SoundClipMeta[] = existing.filter((c) => !starterIds.has(c.id));
+
     for (let i = 0; i < starters.length; i++) {
       const s = starters[i];
-      if (existingIds.has(s.id)) continue;
+      const prev = existingById.get(s.id);
+      if (prev && !needsBuiltinUpgrade) {
+        result.push(prev);
+        continue;
+      }
       const blob = synthesizeWavBlob(s.preset);
       const meta: SoundClipMeta = {
         id: s.id,
@@ -254,13 +269,26 @@ export class AudioCacheStore {
         status: 'cached',
         byteSize: blob.size,
         mimeType: 'audio/wav',
-        createdAt: Date.now() + i,
+        createdAt: prev?.createdAt ?? Date.now() + i,
       };
+      const oldUrl = this.objectUrlCache.get(s.id);
+      if (oldUrl) {
+        URL.revokeObjectURL(oldUrl);
+        this.objectUrlCache.delete(s.id);
+      }
       await this.adapter.putAudioBlob(s.id, blob, meta);
-      created.push(meta);
+      result.push(meta);
     }
 
-    return created;
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(BUILTIN_VERSION_KEY, BUILTIN_AUDIO_VERSION);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    return result.sort((a, b) => a.createdAt - b.createdAt);
   }
 
   async listClips(): Promise<SoundClipMeta[]> {
