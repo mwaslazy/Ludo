@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #071e52;
+    color: #f8fafc;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Authentic Ludo King diagonal dice-motif backdrop + radial spotlight */
+.ludo-king-bg {
+  background-color: #08235c;
+  background-image:
+    radial-gradient(circle at 50% 48%, rgba(43, 127, 255, 0.52) 0%, rgba(15, 62, 152, 0.25) 48%, rgba(5, 22, 64, 0.72) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.065' stroke-width='2'%3E%3Cg transform='translate(28 28) rotate(-25)'%3E%3Crect x='-16' y='-16' width='32' height='32' rx='6'/%3E%3Ccircle cx='-7' cy='-7' r='2.3' fill='%23ffffff' fill-opacity='0.08'/%3E%3Ccircle cx='7' cy='-7' r='2.3' fill='%23ffffff' fill-opacity='0.08'/%3E%3Ccircle cx='0' cy='0' r='2.3' fill='%23ffffff' fill-opacity='0.08'/%3E%3Ccircle cx='-7' cy='7' r='2.3' fill='%23ffffff' fill-opacity='0.08'/%3E%3Ccircle cx='7' cy='7' r='2.3' fill='%23ffffff' fill-opacity='0.08'/%3E%3C/g%3E%3Cg transform='translate(88 86) rotate(-25)'%3E%3Crect x='-16' y='-16' width='32' height='32' rx='6'/%3E%3Ccircle cx='-7' cy='-7' r='2.3' fill='%23ffffff' fill-opacity='0.08'/%3E%3Ccircle cx='7' cy='7' r='2.3' fill='%23ffffff' fill-opacity='0.08'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 116px 116px;
+}
+
+.ludo-text-outline {
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.92),
+    0 -1px 0 rgba(0, 0, 0, 0.72),
+    1px 0 0 rgba(0, 0, 0, 0.85),
+    -1px 0 0 rgba(0, 0, 0, 0.85),
+    0 2px 4px rgba(0, 0, 0, 0.75);
+}
+
+@keyframes dice-roll-3d {
+  0% {
+    transform: translateY(0px) scale(1) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+  }
+  20% {
+    transform: translateY(-13px) scale(1.16) rotateX(190deg) rotateY(145deg) rotateZ(45deg);
+  }
+  45% {
+    transform: translateY(1px) scale(0.95) rotateX(390deg) rotateY(320deg) rotateZ(-35deg);
+  }
+  68% {
+    transform: translateY(-7px) scale(1.08) rotateX(560deg) rotateY(510deg) rotateZ(25deg);
+  }
+  86% {
+    transform: translateY(1px) scale(0.97) rotateX(690deg) rotateY(680deg) rotateZ(-8deg);
+  }
+  100% {
+    transform: translateY(0px) scale(1) rotateX(720deg) rotateY(720deg) rotateZ(0deg);
+  }
+}
+
+@keyframes dice-shadow-bounce {
+  0%, 45%, 86%, 100% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  20% {
+    transform: scale(0.65);
+    opacity: 0.18;
+  }
+  68% {
+    transform: scale(0.8);
+    opacity: 0.28;
+  }
+}
+
+@keyframes token-hop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-22%) scale(1.14); }
+}
+
+@keyframes capture-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px) rotate(-3deg); }
+  40% { transform: translateX(4px) rotate(3deg); }
+  60% { transform: translateX(-3px) rotate(-2deg); }
+  80% { transform: translateX(3px) rotate(2deg); }
+}
+
+@keyframes legal-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.96; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.dice-scene {
+  perspective: 220px;
+}
+
+.dice-cube {
+  transform-style: preserve-3d;
+}
+
+.animate-dice-roll-3d {
+  animation: dice-roll-3d 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-dice-shadow-bounce {
+  animation: dice-shadow-bounce 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-token-hop {
+  animation: token-hop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-capture-shake {
+  animation: capture-shake 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-legal-pulse {
+  animation: legal-pulse 1.05s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spin-slow 4.5s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-dice-roll-3d,
+  .animate-dice-shadow-bounce,
+  .animate-token-hop,
+  .animate-capture-shake,
+  .animate-legal-pulse,
+  .animate-spin-slow {
+    animation: none;
+  }
+}
+
+.pb-safe {
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.35rem, env(safe-area-inset-top));
+}

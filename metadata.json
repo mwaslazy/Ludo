@@ -1,0 +1,6 @@
+{
+  "name": "Ludo Soundboard Arena",
+  "description": "4-seat Ludo board game with offline-cached MyInstants soundboard, randomized event pools, natural Web Audio cues, and PWA/Capacitor APK support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
